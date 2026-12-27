@@ -27,7 +27,7 @@ func GetEnvValue(target string, file string) (string, error) {
 	value := os.Getenv(target)
 	// If value isn't defined, throw an error.
 	if value == "" {
-		log.Printf("%s value not found\n", target)
+		log.Printf("[ERROR]: %s value not found\n", target)
 		return "", errors.New("value not found")
 	}
 	return value, nil

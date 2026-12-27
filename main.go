@@ -43,13 +43,13 @@ func getCredentials() {
 		// If token isn't entered, get token from env file.
 		*BotToken, err = env.GetEnvValue("TOKEN", "")
 		if err != nil {
-			log.Fatalln("Error occurred while getting the token", err)
+			log.Fatalln("[ERROR]: Error occurred while getting the token", err)
 		}
 	}
 
 	session, err = discordgo.New("Bot " + *BotToken)
 	if err != nil {
-		log.Fatalln("Invaild bot parameters:", err)
+		log.Fatalln("[ERROR]: Invalid bot parameters:", err)
 	}
 }
 
@@ -226,7 +226,7 @@ var (
 				result, called, err := dice.CoinCall(option)
 
 				if err != nil {
-					log.Printf("[ERROR]: CoinCall(%s) failed\nError: %!(error)\n", option, err)
+					log.Printf("[ERROR]: CoinCall(%s) failed: %v\n", option, err)
 				}
 
 				message += result
@@ -296,7 +296,7 @@ var (
 			message := "Database connected successfully!"
 			err := database.TestConnection(*databasePath)
 			if err != nil {
-				fmt.Printf("[ERROR]: %s\n", err)
+				log.Printf("[ERROR]: %s\n", err)
 				message = fmt.Sprintf("Database connection failed!\n[ERROR]: %s", err)
 			}
 
@@ -304,7 +304,7 @@ var (
 			case "version":
 				version, err := database.GetSQLiteVersion(*databasePath)
 				if err != nil {
-					fmt.Printf("[ERROR]: %s\n", err)
+					log.Printf("[ERROR]: %s\n", err)
 				}
 
 				message = fmt.Sprintf("Sqlite Version: %s\n", version)
@@ -565,12 +565,18 @@ var (
 	}
 )
 
-func init() {
-	// Parse flags
-	flag.Parse()
-}
-
 func main() {
+	minimumLogLevel := levelInfo
+	flag.Func("log-level", "Minimum log level (INFO, WARNING, ERROR); defaults to INFO", func(value string) error {
+		level, err := parseLogLevel(value)
+		if err == nil {
+			minimumLogLevel = level
+		}
+		return err
+	})
+	flag.Parse()
+	configureLogging(minimumLogLevel)
+
 	// Get credentials
 	getCredentials()
 
@@ -584,13 +590,13 @@ func main() {
 
 	// Logged in notification
 	session.AddHandler(func(session *discordgo.Session, ready *discordgo.Ready) {
-		log.Printf("Logged in as: %v#%v\n", session.State.User.Username, session.State.User.Discriminator)
+		log.Printf("[INFO]: Logged in as: %v#%v\n", session.State.User.Username, session.State.User.Discriminator)
 	})
 
 	// Throw error if session can't be opened
 	err := session.Open()
 	if err != nil {
-		log.Fatalln("Can't open the session:", err)
+		log.Fatalln("[ERROR]: Can't open the session:", err)
 	}
 
 	// Create commands var
@@ -598,13 +604,13 @@ func main() {
 
 	// Check if we want to add commands
 	if *AddCommands {
-		log.Println("Adding commands...")
+		log.Println("[INFO]: Adding commands...")
 
 		// Loop for adding each interaction/command
 		for i, v := range commands {
 			cmd, err := session.ApplicationCommandCreate(session.State.User.ID, *GuildID, v)
 			if err != nil {
-				log.Panicf("Can't create '%v' command: %v\n", v.Name, err)
+				log.Panicf("[ERROR]: Can't create '%v' command: %v\n", v.Name, err)
 			}
 			registeredCommands[i] = cmd
 		}
@@ -615,22 +621,22 @@ func main() {
 	// Handles ending bot session
 	stop := make(chan os.Signal, 1)
 	signal.Notify(stop, os.Interrupt)
-	log.Println("Bot is running... (Press CTRL-C to exit)")
+	log.Println("[INFO]: Bot is running... (Press CTRL-C to exit)")
 	<-stop
 
 	// Check if we want to remove commands
 	if *RemoveCommands {
-		log.Println("Removing commands...")
+		log.Println("[INFO]: Removing commands...")
 
 		// Loop to delete commands
 		for _, v := range registeredCommands {
 			err := session.ApplicationCommandDelete(session.State.User.ID, *GuildID, v.ID)
 			if err != nil {
-				log.Panicf("Can't delete '%v' command: %v\n", v.Name, err)
+				log.Panicf("[ERROR]: Can't delete '%v' command: %v\n", v.Name, err)
 			}
 		}
 	}
 
 	// Shut down log
-	log.Println("Gracefully shutting down.")
+	log.Println("[INFO]: Gracefully shutting down.")
 }

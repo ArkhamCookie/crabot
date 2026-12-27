@@ -5,6 +5,13 @@
 
 Whether you need a basic Discord bot in a *pinch* or want to spice up your server with style, CraBot is the bot for you.
 
+## Logging
+
+Log messages start with a severity label such as `[WARNING]: Unsupported dice type`
+after the timestamp. Use `-log-level` to set the minimum severity to `INFO`
+(the default), `WARNING`, or `ERROR`. For example, run
+`go run . -log-level WARNING` to show warnings and errors.
+
 ## Features/Libraries
 
 ### Util
