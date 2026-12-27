@@ -9,6 +9,8 @@ Whether you need a basic Discord bot in a *pinch* or want to spice up your serve
 
 ### Util
 
+- `/timer minutes:5` shows a countdown and mentions you in the same channel after five minutes.
+  You can set one timer per channel for 1–1440 minutes. Restarting CraBot cancels pending timers.
 - [lastupload](/lib/lastupload/)
   — Get info about a YouTuber's last upload
 - [timestamp](/lib/timestamp/)

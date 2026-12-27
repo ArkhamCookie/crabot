@@ -18,6 +18,7 @@ import (
 	"internal/dicecmd"
 	"internal/env"
 
+	"github.com/ArkhamCookie/crabot/internal/timer"
 	"github.com/bwmarrin/discordgo"
 )
 
@@ -152,6 +153,7 @@ var (
 				},
 			},
 		},
+		timer.Command,
 		{
 			// Command to generate timestamps
 			Name:        "timestamp",
@@ -394,6 +396,10 @@ var (
 				msgformat += "> `/help [command]`\n"
 				msgformat += "> Shows help message for *command* or overview of all commands\n"
 				msgformat += "> `command`: Command you want help with\n"
+			case "timer":
+				msgformat += "> `/timer <minutes>`\n"
+				msgformat += "> Set a break timer for 1–1440 minutes. I'll mention you here when it ends.\n"
+				msgformat += "> One timer per person per channel. Restarting CraBot cancels timers.\n"
 			case "timestamp":
 				msgformat += "> `/timestamp [year] [month] [day] [hour] [minute] [timezone]`\n"
 				msgformat += "> Generates a timestamp based on given time.\n"
@@ -406,6 +412,7 @@ var (
 				msgformat += "> `dice`: Rolls given type of dice an amount of times\n"
 				msgformat += "> `lastupload`: Fetches the last upload date of a YouTuber\n"
 				msgformat += "> `help`: This command; optionally pass a command to get more help for it\n"
+				msgformat += "> `timer`: Set a break timer in minutes\n"
 				msgformat += "> `timestamp`: Generate a Discord timestamp\n"
 			}
 
@@ -470,6 +477,7 @@ var (
 				},
 			})
 		},
+		"timer": timer.Handle,
 		"timestamp": func(session *discordgo.Session, interaction *discordgo.InteractionCreate) {
 			options := interaction.ApplicationCommandData().Options
 
