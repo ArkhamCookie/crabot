@@ -17,6 +17,7 @@ import (
 	"internal/database"
 	"internal/dicecmd"
 	"internal/env"
+	"internal/timer"
 
 	"github.com/bwmarrin/discordgo"
 )
@@ -149,6 +150,19 @@ var (
 					Name:        "command",
 					Description: "Command you want help with",
 					Required:    false,
+				},
+			},
+		},
+		{
+			// Timer command
+			Name:        "timer",
+			Description: "Set a timer for a given number of minutes",
+			Options: []*discordgo.ApplicationCommandOption{
+				{
+					Type:        discordgo.ApplicationCommandOptionInteger,
+					Name:        "minutes",
+					Description: "Duration of the timer in minutes (1-1440)",
+					Required:    true,
 				},
 			},
 		},
@@ -394,6 +408,9 @@ var (
 				msgformat += "> `/help [command]`\n"
 				msgformat += "> Shows help message for *command* or overview of all commands\n"
 				msgformat += "> `command`: Command you want help with\n"
+			case "timer":
+				msgformat += "> `/timer <minutes>`\n"
+				msgformat += "> Sets a timer for *minutes* (1-1440) and pings you when time is up\n"
 			case "timestamp":
 				msgformat += "> `/timestamp [year] [month] [day] [hour] [minute] [timezone]`\n"
 				msgformat += "> Generates a timestamp based on given time.\n"
@@ -406,6 +423,7 @@ var (
 				msgformat += "> `dice`: Rolls given type of dice an amount of times\n"
 				msgformat += "> `lastupload`: Fetches the last upload date of a YouTuber\n"
 				msgformat += "> `help`: This command; optionally pass a command to get more help for it\n"
+				msgformat += "> `timer`: Set a timer for a given number of minutes\n"
 				msgformat += "> `timestamp`: Generate a Discord timestamp\n"
 			}
 
@@ -468,6 +486,57 @@ var (
 				Data: &discordgo.InteractionResponseData{
 					Content: msgformat,
 				},
+			})
+		},
+		"timer": func(session *discordgo.Session, interaction *discordgo.InteractionCreate) {
+			options := interaction.ApplicationCommandData().Options
+			if len(options) == 0 {
+				session.InteractionRespond(interaction.Interaction, &discordgo.InteractionResponse{
+					Type: discordgo.InteractionResponseChannelMessageWithSource,
+					Data: &discordgo.InteractionResponseData{
+						Content: "Please specify how many minutes the timer should run.",
+						Flags:   discordgo.MessageFlagsEphemeral,
+					},
+				})
+				return
+			}
+
+			minutes := options[0].IntValue()
+			duration, err := timer.ValidateMinutes(minutes)
+			if err != nil {
+				session.InteractionRespond(interaction.Interaction, &discordgo.InteractionResponse{
+					Type: discordgo.InteractionResponseChannelMessageWithSource,
+					Data: &discordgo.InteractionResponseData{
+						Content: fmt.Sprintf("Invalid timer duration: %s", err.Error()),
+						Flags:   discordgo.MessageFlagsEphemeral,
+					},
+				})
+				return
+			}
+
+			userID := ""
+			if interaction.Member != nil && interaction.Member.User != nil {
+				userID = interaction.Member.User.ID
+			} else if interaction.User != nil {
+				userID = interaction.User.ID
+			}
+			channelID := interaction.ChannelID
+			endTime := time.Now().Add(duration)
+
+			if err := session.InteractionRespond(interaction.Interaction, &discordgo.InteractionResponse{
+				Type: discordgo.InteractionResponseChannelMessageWithSource,
+				Data: &discordgo.InteractionResponseData{
+					Content: timer.FormatStartMessage(minutes, endTime),
+				},
+			}); err != nil {
+				log.Printf("[ERROR]: failed to respond to timer command: %v\n", err)
+				return
+			}
+
+			timer.Schedule(duration, func() {
+				if _, err := session.ChannelMessageSend(channelID, timer.FormatDoneMessage(userID, minutes)); err != nil {
+					log.Printf("[ERROR]: failed to send timer completion message: %v\n", err)
+				}
 			})
 		},
 		"timestamp": func(session *discordgo.Session, interaction *discordgo.InteractionCreate) {

@@ -4,6 +4,7 @@ use (
 	.
 	./internal/database
 	./internal/env
+	./internal/timer
 
 	./lib/crabtalk
 	./lib/dice

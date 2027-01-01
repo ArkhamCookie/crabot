@@ -10,6 +10,7 @@ require (
 	internal/database v0.0.0
 	internal/dicecmd v0.0.0
 	internal/env v0.0.0
+	internal/timer v0.0.0
 )
 
 require github.com/bwmarrin/discordgo v0.29.0
@@ -44,4 +45,5 @@ replace (
 	internal/database => ./internal/database
 	internal/dicecmd => ./internal/dicecmd
 	internal/env => ./internal/env
+	internal/timer => ./internal/timer
 )
